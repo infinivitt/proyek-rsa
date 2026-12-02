@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RSA CipherLab Pro — Proyek Kriptografi Teori Bilangan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #060b19;
+      color: #e2e8f0;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(34, 211, 238, 0.12), transparent 35%),
+        radial-gradient(circle at 85% 10%, rgba(129, 140, 248, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.08), transparent 40%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .panel-card {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(9, 14, 28, 0.92));
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .panel-card:hover {
+      border-color: rgba(56, 189, 248, 0.28);
+    }
+    .stat-glow-cyan { box-shadow: 0 0 25px -8px rgba(34, 211, 238, 0.35); }
+    .stat-glow-indigo { box-shadow: 0 0 25px -8px rgba(129, 140, 248, 0.35); }
+    .stat-glow-emerald { box-shadow: 0 0 25px -8px rgba(16, 185, 129, 0.35); }
+    .stat-glow-amber { box-shadow: 0 0 25px -8px rgba(251, 191, 36, 0.35); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- Top Banner / Navbar -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="relative w-11 h-11 rounded-2xl bg-gradient-to-tr from-cyan-500 via-blue-500 to-indigo-500 flex items-center justify-center font-extrabold text-white shadow-lg shadow-cyan-500/25">
+          <span>RSA</span>
+          <span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-slate-950"></span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+              RSA CipherLab Pro
+            </h1>
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              Teori Bilangan
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">
+            Pembangkitan Kunci, Euclidean & Invers Modulo, Eksponensiasi Modulo & Pengujian End-to-End
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="keyStatusBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+          ● Kunci Aktif & Valid
+        </span>
+        <button onclick="downloadReport()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600/90 hover:bg-indigo-500 text-white shadow-sm transition">
+          ⬇ Unduh Laporan (.txt)
+        </button>
+        <button onclick="resetDefault()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-7 space-y-7">
+
+    <!-- Dashboard Parameter Kunci -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="panel-card stat-glow-cyan rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+          <p class="text-xs uppercase tracking-wider text-slate-400 font-bold">Modulus (n)</p>
+          <span class="mono text-[11px] text-cyan-400/80">p × q</span>
+        </div>
+        <p id="statN" class="mono text-2xl font-extrabold text-cyan-400 mt-1.5 truncate">-</p>
+        <p id="statNBits" class="text-[11px] text-slate-400 mt-1">Kapasitas blok: -</p>
+      </div>
+
+      <div class="panel-card stat-glow-indigo rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+          <p class="text-xs uppercase tracking-wider text-slate-400 font-bold">Totient Euler φ(n)</p>
+          <span class="mono text-[11px] text-indigo-400/80">(p-1)(q-1)</span>
+        </div>
+        <p id="statPhi" class="mono text-2xl font-extrabold text-indigo-400 mt-1.5 truncate">-</p>
+        <p class="text-[11px] text-slate-400 mt-1">Jumlah bilangan koprima &lt; n</p>
+      </div>
+
+      <div class="panel-card stat-glow-emerald rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+          <p class="text-xs uppercase tracking-wider text-slate-400 font-bold">Public Key (e, n)</p>
+          <span class="mono text-[11px] text-emerald-400/80">Enkripsi</span>
+        </div>
+        <p id="statPub" class="mono text-lg font-extrabold text-emerald-400 mt-2 truncate">-</p>
+        <p class="text-[11px] text-slate-400 mt-1">FPB(e, φ(n)) = 1</p>
+      </div>
+
+      <div class="panel-card stat-glow-amber rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+          <p class="text-xs uppercase tracking-wider text-slate-400 font-bold">Private Key (d, n)</p>
+          <span class="mono text-[11px] text-amber-400/80">Dekripsi</span>
+        </div>
+        <p id="statPriv" class="mono text-lg font-extrabold text-amber-400 mt-2 truncate">-</p>
+        <p class="text-[11px] text-slate-400 mt-1">d · e ≡ 1 (mod φ(n))</p>
+      </div>
+    </section>
+
+    <!-- Bagian 1: Pembangkitan Kunci & Algoritma Euclidean -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Panel Kiri: Input Prima & Eksponen Publik -->
+      <div class="lg:col-span-5 panel-card rounded-2xl p-6 space-y-5">
+        <div class="flex items-center justify-between gap-2 border-b border-slate-800/90 pb-3.5 flex-wrap">
+          <h2 class="text-base font-bold text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 flex items-center justify-center text-xs font-extrabold">1</span>
+            Pembangkitan Kunci
+          </h2>
+          <div class="flex gap-1.5 flex-wrap">
+            <button onclick="generateRandomPrimes('small')" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25 border border-cyan-500/30 transition">
+              Acak Kecil
+            </button>
+            <button onclick="generateRandomPrimes('medium')" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-indigo-500/15 text-indigo-300 hover:bg-indigo-500/25 border border-indigo-500/30 transition">
+              Acak Sedang
+            </button>
+            <button onclick="generateRandomPrimes('large')" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-fuchsia-500/15 text-fuchsia-300 hover:bg-fuchsia-500/25 border border-fuchsia-500/30 transition">
+              Acak Besar
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Bilangan Prima (p)</label>
+            <input type="number" id="inputP" value="61" oninput="processKeyGeneration()"
+              class="mono w-full bg-slate-950/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400" />
+            <p id="statusP" class="text-[11px] mt-1 text-emerald-400">✓ Bilangan prima valid</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Bilangan Prima (q)</label>
+            <input type="number" id="inputQ" value="53" oninput="processKeyGeneration()"
+              class="mono w-full bg-slate-950/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400" />
+            <p id="statusQ" class="text-[11px] mt-1 text-emerald-400">✓ Bilangan prima valid</p>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold text-slate-300">Eksponen Publik (e)</label>
+            <button onclick="pickAutoE()" class="text-[11px] font-semibold text-cyan-400 hover:underline">Pilih e Otomatis</button>
+          </div>
+          <input type="number" id="inputE" value="17" oninput="processKeyGeneration()"
+            class="mono w-full bg-slate-950/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400" />
+          <div id="eCandidates" class="flex flex-wrap gap-1.5 mt-2"></div>
+          <p id="statusE" class="text-[11px] mt-1.5 text-emerald-400">✓ Koprima dengan φ(n)</p>
+        </div>
+
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 text-xs space-y-1">
+          <p class="font-bold text-slate-300">Bukti Kongruensi Invers Modulo:</p>
+          <p id="verifyMath" class="mono text-cyan-300 text-[11px] break-all">-</p>
+        </div>
+      </div>
+
+      <!-- Panel Kanan: Log Euclidean & Extended Euclidean -->
+      <div class="lg:col-span-7 panel-card rounded-2xl p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-800/90 pb-3.5 mb-4">
+            <h2 class="text-base font-bold text-white flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 flex items-center justify-center text-xs font-extrabold">2</span>
+              Algoritma Euclidean & Pencarian Invers Modulo
+            </h2>
+            <span class="text-[11px] text-slate-400 mono">GCD & Extended GCD</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-400 mb-2">
+                A. Algoritma Euclidean: FPB(e, φ(n))
+              </h3>
+              <div id="euclideanLog" class="mono text-xs bg-slate-950/95 border border-slate-800 rounded-xl p-3.5 h-56 overflow-y-auto space-y-1.5 text-slate-300"></div>
+            </div>
+
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">
+                B. Extended Euclidean: Kunci Privat (d)
+              </h3>
+              <div id="extendedLog" class="mono text-xs bg-slate-950/95 border border-slate-800 rounded-xl p-3.5 h-56 overflow-y-auto space-y-1.5 text-slate-300"></div>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-400 mt-4">
+          Koefisien Bézout memenuhi <span class="mono text-slate-200">e·x + φ(n)·y = FPB(e, φ(n))</span>. Jika FPB = 1, maka <span class="mono text-amber-400">d = x mod φ(n)</span>.
+        </p>
+      </div>
+    </section>
+
+    <!-- Bagian 2: Enkripsi & Dekripsi End-to-End -->
+    <section class="panel-card rounded-2xl p-6 space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/90 pb-4">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center justify-center text-xs font-extrabold">3</span>
+            Enkripsi & Dekripsi End-to-End (Eksponensiasi Modulo)
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Enkripsi: <span class="mono text-cyan-300">C = M^e mod n</span> • Dekripsi: <span class="mono text-amber-300">M = C^d mod n</span>
+          </p>
+        </div>
+
+        <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <button id="btnModeText" onclick="setMode('text')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 text-white transition">
+            Mode Teks (ASCII)
+          </button>
+          <button id="btnModeNumber" onclick="setMode('number')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+            Mode Angka Bulat (M)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Plaintext -->
+        <div class="bg-slate-950/75 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between space-y-3">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">1. Plaintext (M)</span>
+              <span id="inputHint" class="text-[11px] text-slate-400">Karakter → ASCII</span>
+            </div>
+            <textarea id="plaintextInput" rows="3" oninput="runEndToEnd()"
+              class="mono w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-cyan-400">TEORI BILANGAN 2026</textarea>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span id="blockCountLabel">Total Blok: 0</span>
+            <button onclick="fillSampleMessage()" class="text-cyan-400 font-semibold hover:underline">Isi Contoh</button>
+          </div>
+        </div>
+
+        <!-- Ciphertext -->
+        <div class="bg-slate-950/75 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between space-y-3">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">2. Ciphertext (C)</span>
+              <button onclick="copyCiphertext()" id="copyBtn" class="text-[11px] px-2.5 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+                Salin C
+              </button>
+            </div>
+            <textarea id="ciphertextOutput" rows="3" oninput="decryptFromManualCipher()"
+              class="mono w-full bg-slate-900 border border-indigo-500/30 rounded-xl p-3 text-sm text-indigo-300 focus:outline-none focus:border-indigo-400"></textarea>
+          </div>
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-slate-400">Edit manual atau uji tamper</span>
+            <button onclick="tamperCiphertext()" class="text-rose-400 font-semibold hover:underline">Uji Ubah (+1)</button>
+          </div>
+        </div>
+
+        <!-- Decrypted -->
+        <div class="bg-slate-950/75 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between space-y-3">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">3. Hasil Dekripsi (M')</span>
+              <span id="e2eBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">
+                ✓ Cocok 100%
+              </span>
+            </div>
+            <textarea id="decryptedOutput" rows="3" readonly
+              class="mono w-full bg-slate-900 border border-emerald-500/30 rounded-xl p-3 text-sm text-emerald-300 focus:outline-none"></textarea>
+          </div>
+          <div class="text-[11px] text-slate-400 flex justify-between">
+            <span>Kunci privat <span class="mono text-amber-400">d</span></span>
+            <span id="execTime" class="mono text-slate-500">0.00 ms</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Inspeksi & Trace Square-and-Multiply -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 pt-1">
+        <div class="xl:col-span-8">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">
+              Tabel Inspeksi Per Blok (Klik baris untuk lihat langkah pangkat modulo)
+            </h3>
+            <span class="text-[11px] text-slate-400">Wajib: M &lt; n</span>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-800 max-h-72 overflow-y-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 bg-slate-900 text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th class="py-2.5 px-3">Blok</th>
+                  <th class="py-2.5 px-3">Simbol</th>
+                  <th class="py-2.5 px-3">M</th>
+                  <th class="py-2.5 px-3">Enkripsi</th>
+                  <th class="py-2.5 px-3">C</th>
+                  <th class="py-2.5 px-3">Dekripsi</th>
+                  <th class="py-2.5 px-3">M'</th>
+                  <th class="py-2.5 px-3 text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody id="inspectionTableBody" class="mono text-xs divide-y divide-slate-800/70 bg-slate-950/60"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="xl:col-span-4 bg-slate-950/80 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-400 mb-1">
+              Jejak Square-and-Multiply
+            </h3>
+            <p id="modPowTitle" class="mono text-[11px] text-slate-400 mb-2.5">Pilih blok untuk melihat iterasi</p>
+            <div id="modPowTrace" class="mono text-[11px] bg-slate-900 border border-slate-800 rounded-lg p-3 h-48 overflow-y-auto space-y-1 text-slate-300"></div>
+          </div>
+          <p class="text-[10px] text-slate-500 mt-2">
+            Eksponensiasi biner mempercepat perhitungan <span class="mono">base^exp mod n</span>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bagian 3: Ringkasan Konsep Teori Bilangan untuk Presentasi / Dosen -->
+    <section class="panel-card rounded-2xl p-6">
+      <div class="flex items-center justify-between border-b border-slate-800/90 pb-3.5 mb-4">
+        <h2 class="text-base font-bold text-white flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center justify-center text-xs font-extrabold">4</span>
+          Catatan Konsep Teori Bilangan di Balik RSA
+        </h2>
+        <span class="text-xs text-slate-400">Referensi Singkat</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-4 space-y-1.5">
+          <p class="font-bold text-cyan-300">1. Bilangan Prima & Totient Euler</p>
+          <p class="text-slate-400 leading-relaxed">
+            Dari dua prima berbeda <span class="mono text-slate-200">p</span> dan <span class="mono text-slate-200">q</span>, diperoleh <span class="mono text-slate-200">n = p·q</span> dan <span class="mono text-slate-200">φ(n) = (p-1)(q-1)</span> berdasarkan sifat multiplikatif fungsi totient Euler.
+          </p>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-4 space-y-1.5">
+          <p class="font-bold text-amber-300">2. Euclidean & Invers Modulo</p>
+          <p class="text-slate-400 leading-relaxed">
+            Eksponen <span class="mono text-slate-200">e</span> dipilih agar <span class="mono text-slate-200">FPB(e, φ(n)) = 1</span>. Kunci privat <span class="mono text-slate-200">d</span> adalah invers modulo <span class="mono text-slate-200">e</span> pada modulo <span class="mono text-slate-200">φ(n)</span> sehingga <span class="mono text-slate-200">d·e ≡ 1 (mod φ(n))</span>.
+          </p>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-4 space-y-1.5">
+          <p class="font-bold text-emerald-300">3. Eksponensiasi Modulo</p>
+          <p class="text-slate-400 leading-relaxed">
+            Enkripsi memakai <span class="mono text-slate-200">C = M^e mod n</span> dan dekripsi memakai <span class="mono text-slate-200">M = C^d mod n</span>. Berdasarkan Teorema Euler, untuk <span class="mono text-slate-200">M &lt; n</span> yang koprima dengan <span class="mono text-slate-200">n</span>, <span class="mono text-slate-200">(M^e)^d ≡ M^(k·φ(n)+1) ≡ M (mod n)</span>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let rsaState = {
+      p: 61n,
+      q: 53n,
+      n: 3233n,
+      phi: 3120n,
+      e: 17n,
+      d: 2753n,
+      isValid: true
+    };
+
+    let mode = 'text';
+    let lastBlocksData = [];
+
+    function isPrime(num) {
+      if (num <= 1n) return false;
+      if (num <= 3n) return true;
+      if (num % 2n === 0n || num % 3n === 0n) return false;
+      for (let i = 5n; i * i <= num; i += 6n) {
+        if (num % i === 0n || num % (i + 2n) === 0n) return false;
+      }
+      return true;
+    }
+
+    function gcdWithSteps(a, b) {
+      const steps = [];
+      let x = a, y = b;
+      while (y !== 0n) {
+        const q = x / y;
+        const r = x % y;
+        steps.push(`${x} = ${y} × ${q} + ${r}`);
+        x = y;
+        y = r;
+      }
+      return { gcd: x, steps };
+    }
+
+    function extendedGcdWithSteps(e, phi) {
+      let old_r = e, r = phi;
+      let old_s = 1n, s = 0n;
+      let old_t = 0n, t = 1n;
+      const steps = [];
+
+      while (r !== 0n) {
+        const quotient = old_r / r;
+        [old_r, r] = [r, old_r - quotient * r];
+        [old_s, s] = [s, old_s - quotient * s];
+        [old_t, t] = [t, old_t - quotient * t];
+        steps.push({ q: quotient, r: old_r, s: old_s, t: old_t });
+      }
+
+      let d = old_s % phi;
+      if (d < 0n) d += phi;
+      return { gcd: old_r, d, steps };
+    }
+
+    function modPowWithTrace(base, exp, mod) {
+      if (mod === 1n) return { result: 0n, trace: [] };
+      let result = 1n;
+      let b = ((base % mod) + mod) % mod;
+      let eExp = exp;
+      const trace = [];
+      let step = 1;
+
+      while (eExp > 0n) {
+        const bit = eExp % 2n;
+        let action = `Kuadratkan base (${b}² mod ${mod})`;
+        if (bit === 1n) {
+          result = (result * b) % mod;
+          action = `Bit=1 → kalikan hasil, lalu kuadratkan base`;
+        }
+        trace.push({ step: step++, bit, resAfter: result, baseAfter: b, action });
+        eExp = eExp >> 1n;
+        b = (b * b) % mod;
+      }
+
+      return { result, trace };
+    }
+
+    function modPow(base, exp, mod) {
+      return modPowWithTrace(base, exp, mod).result;
+    }
+
+    function generateRandomPrimes(level) {
+      let min = 17, max = 97;
+      if (level === 'medium') { min = 101; max = 499; }
+      if (level === 'large') { min = 503; max = 1999; }
+
+      const getRandPrime = (exclude = null) => {
+        while (true) {
+          const candidate = BigInt(Math.floor(Math.random() * (max - min + 1)) + min);
+          if (candidate !== exclude && isPrime(candidate)) return candidate;
+        }
+      };
+
+      const p = getRandPrime();
+      const q = getRandPrime(p);
+      document.getElementById('inputP').value = p.toString();
+      document.getElementById('inputQ').value = q.toString();
+      processKeyGeneration(true);
+    }
+
+    function pickAutoE() {
+      const phi = rsaState.phi;
+      const common = [3n, 5n, 17n, 257n, 65537n];
+      for (let c of common) {
+        if (c < phi && gcdWithSteps(c, phi).gcd === 1n) {
+          document.getElementById('inputE').value = c.toString();
+          processKeyGeneration();
+          return;
+        }
+      }
+      for (let c = 3n; c < phi; c += 2n) {
+        if (gcdWithSteps(c, phi).gcd === 1n) {
+          document.getElementById('inputE').value = c.toString();
+          processKeyGeneration();
+          return;
+        }
+      }
+    }
+
+    function renderECandidates(phi) {
+      const container = document.getElementById('eCandidates');
+      container.innerHTML = '';
+      if (phi <= 3n) return;
+
+      const candidates = [];
+      for (let c = 3n; c < phi && candidates.length < 6; c += 2n) {
+        if (gcdWithSteps(c, phi).gcd === 1n) candidates.push(c);
+      }
+
+      candidates.forEach(c => {
+        const btn = document.createElement('button');
+        btn.className = 'mono text-[11px] px-2.5 py-0.5 rounded-md bg-slate-800 hover:bg-cyan-600 hover:text-white text-slate-300 border border-slate-700 transition';
+        btn.textContent = `e=${c}`;
+        btn.onclick = () => {
+          document.getElementById('inputE').value = c.toString();
+          processKeyGeneration();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function processKeyGeneration(autoSelectE = false) {
+      const pVal = document.getElementById('inputP').value;
+      const qVal = document.getElementById('inputQ').value;
+      const eVal = document.getElementById('inputE').value;
+
+      const statusP = document.getElementById('statusP');
+      const statusQ = document.getElementById('statusQ');
+      const statusE = document.getElementById('statusE');
+      const badge = document.getElementById('keyStatusBadge');
+
+      if (!pVal || !qVal) return;
+
+      const p = BigInt(pVal);
+      const q = BigInt(qVal);
+      const pOk = isPrime(p);
+      const qOk = isPrime(q) && p !== q;
+
+      statusP.textContent = pOk ? '✓ Bilangan prima valid' : '✗ Bukan bilangan prima';
+      statusP.className = `text-[11px] mt-1 ${pOk ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      if (p === q) {
+        statusQ.textContent = '✗ Nilai q harus berbeda dari p';
+        statusQ.className = 'text-[11px] mt-1 text-rose-400';
+      } else {
+        statusQ.textContent = qOk ? '✓ Bilangan prima valid' : '✗ Bukan bilangan prima';
+        statusQ.className = `text-[11px] mt-1 ${qOk ? 'text-emerald-400' : 'text-rose-400'}`;
+      }
+
+      if (!pOk || !qOk) {
+        rsaState.isValid = false;
+        badge.textContent = '● Parameter p/q Tidak Valid';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/30';
+        return;
+      }
+
+      const n = p * q;
+      const phi = (p - 1n) * (q - 1n);
+      rsaState.p = p;
+      rsaState.q = q;
+      rsaState.n = n;
+      rsaState.phi = phi;
+
+      renderECandidates(phi);
+
+      if (autoSelectE) {
+        pickAutoE();
+        return;
+      }
+
+      if (!eVal) return;
+      const e = BigInt(eVal);
+      const euclid = gcdWithSteps(e, phi);
+
+      document.getElementById('euclideanLog').innerHTML =
+        euclid.steps.map((s, idx) =>
+          `<div class="flex justify-between border-b border-slate-800/70 pb-1">
+            <span class="text-slate-500">#${idx + 1}</span>
+            <span>${s}</span>
+          </div>`
+        ).join('') +
+        `<div class="mt-2 font-bold ${euclid.gcd === 1n ? 'text-emerald-400' : 'text-rose-400'}">
+          FPB(${e}, ${phi}) = ${euclid.gcd}
+        </div>`;
+
+      const eOk = e > 1n && e < phi && euclid.gcd === 1n;
+      if (!eOk) {
+        rsaState.isValid = false;
+        statusE.textContent = `✗ Syarat: 1 < e < ${phi} dan FPB(e, φ(n)) = 1`;
+        statusE.className = 'text-[11px] mt-1.5 text-rose-400';
+        badge.textContent = '● Eksponen e Tidak Valid';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/30';
+        return;
+      }
+
+      statusE.textContent = `✓ Koprima! FPB(${e}, ${phi}) = 1`;
+      statusE.className = 'text-[11px] mt-1.5 text-emerald-400';
+
+      const ext = extendedGcdWithSteps(e, phi);
+      const d = ext.d;
+      rsaState.e = e;
+      rsaState.d = d;
+      rsaState.isValid = true;
+
+      document.getElementById('extendedLog').innerHTML =
+        ext.steps.map((st, idx) =>
+          `<div class="text-[11px] border-b border-slate-800/70 pb-1">
+            <span class="text-slate-500">#${idx + 1}</span> q=${st.q} | sisa=<span class="text-cyan-300">${st.r}</span> | x=<span class="text-amber-300">${st.s}</span>
+          </div>`
+        ).join('') +
+        `<div class="mt-2 font-bold text-amber-400">
+          Kunci Privat d = ${d}
+        </div>`;
+
+      document.getElementById('statN').textContent = n.toString();
+      document.getElementById('statNBits').textContent = n > 127n
+        ? '✓ Mendukung penuh karakter ASCII (0–127)'
+        : '⚠ Nilai n kecil: gunakan M < ' + n;
+      document.getElementById('statPhi').textContent = phi.toString();
+      document.getElementById('statPub').textContent = `(${e}, ${n})`;
+      document.getElementById('statPriv').textContent = `(${d}, ${n})`;
+      document.getElementById('verifyMath').textContent =
+        `(${e} × ${d}) mod ${phi} = ${(e * d)} mod ${phi} = ${(e * d) % phi}`;
+
+      badge.textContent = '● Kunci Aktif & Valid';
+      badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
+
+      runEndToEnd();
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      const btnText = document.getElementById('btnModeText');
+      const btnNum = document.getElementById('btnModeNumber');
+      const input = document.getElementById('plaintextInput');
+      const hint = document.getElementById('inputHint');
+
+      if (mode === 'text') {
+        btnText.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 text-white transition';
+        btnNum.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+        hint.textContent = 'Karakter → ASCII';
+        input.value = 'TEORI BILANGAN 2026';
+      } else {
+        btnNum.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 text-white transition';
+        btnText.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+        hint.textContent = 'Pisahkan angka dengan spasi';
+        input.value = '65 82 83 65';
+      }
+      runEndToEnd();
+    }
+
+    function fillSampleMessage() {
+      document.getElementById('plaintextInput').value =
+        mode === 'text' ? 'KRIPTOGRAFI RSA' : '12 25 34';
+      runEndToEnd();
+    }
+
+    function showModPowTrace(index) {
+      const item = lastBlocksData[index];
+      if (!item) return;
+      const { e, n } = rsaState;
+      const encTrace = modPowWithTrace(item.m, e, n);
+
+      document.getElementById('modPowTitle').textContent =
+        `Blok #${index + 1} (${item.label}): ${item.m}^${e} mod ${n} = ${encTrace.result}`;
+
+      document.getElementById('modPowTrace').innerHTML = encTrace.trace.map(t =>
+        `<div class="border-b border-slate-800/80 pb-1">
+          <span class="text-cyan-400">Iter ${t.step}:</span> bit=${t.bit} → res=<span class="text-emerald-300">${t.resAfter}</span>, base=<span class="text-indigo-300">${t.baseAfter}</span>
+        </div>`
+      ).join('');
+    }
+
+    function runEndToEnd() {
+      if (!rsaState.isValid) return;
+
+      const t0 = performance.now();
+      const rawInput = document.getElementById('plaintextInput').value;
+      const { e, d, n } = rsaState;
+      let blocks = [];
+
+      if (mode === 'text') {
+        for (let i = 0; i < rawInput.length; i++) {
+          blocks.push({
+            label: rawInput[i] === ' ' ? '[Spasi]' : rawInput[i],
+            m: BigInt(rawInput.charCodeAt(i))
+          });
+        }
+      } else {
+        const parts = rawInput.trim().split(/\s+/).filter(Boolean);
+        parts.forEach(p => {
+          if (/^\d+$/.test(p)) blocks.push({ label: p, m: BigInt(p) });
+        });
+      }
+
+      lastBlocksData = blocks;
+      document.getElementById('blockCountLabel').textContent = `Total Blok: ${blocks.length}`;
+
+      const cipherList = [];
+      const decryptedChars = [];
+      const tableRows = [];
+      let allMatch = true;
+
+      blocks.forEach((blk, idx) => {
+        const overflow = blk.m >= n;
+        const c = modPow(blk.m, e, n);
+        const mDec = modPow(c, d, n);
+        const isMatch = !overflow && (mDec === blk.m);
+        if (!isMatch) allMatch = false;
+
+        cipherList.push(c.toString());
+        if (mode === 'text') {
+          decryptedChars.push(String.fromCharCode(Number(mDec)));
+        } else {
+          decryptedChars.push(mDec.toString());
+        }
+
+        tableRows.push(`
+          <tr onclick="showModPowTrace(${idx})" class="cursor-pointer hover:bg-cyan-500/10 transition">
+            <td class="py-2 px-3 text-slate-500">#${idx + 1}</td>
+            <td class="py-2 px-3 font-bold text-white">${blk.label}</td>
+            <td class="py-2 px-3 text-cyan-300">${blk.m}</td>
+            <td class="py-2 px-3 text-slate-400">${blk.m}^${e} mod ${n}</td>
+            <td class="py-2 px-3 font-semibold text-indigo-400">${c}</td>
+            <td class="py-2 px-3 text-slate-400">${c}^${d} mod ${n}</td>
+            <td class="py-2 px-3 font-semibold text-emerald-400">${mDec}</td>
+            <td class="py-2 px-3 text-center">
+              ${isMatch
+                ? '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px]">OK</span>'
+                : '<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 text-[10px]">M≥n</span>'}
+            </td>
+          </tr>
+        `);
+      });
+
+      document.getElementById('ciphertextOutput').value = cipherList.join(' ');
+      document.getElementById('decryptedOutput').value =
+        mode === 'text' ? decryptedChars.join('') : decryptedChars.join(' ');
+
+      document.getElementById('inspectionTableBody').innerHTML = tableRows.length
+        ? tableRows.join('')
+        : '<tr><td colspan="8" class="py-6 text-center text-slate-500">Belum ada blok input.</td></tr>';
+
+      if (blocks.length > 0) {
+        showModPowTrace(0);
+      } else {
+        document.getElementById('modPowTitle').textContent = 'Pilih blok untuk melihat iterasi';
+        document.getElementById('modPowTrace').innerHTML = '';
+      }
+
+      const e2eBadge = document.getElementById('e2eBadge');
+      if (blocks.length === 0) {
+        e2eBadge.textContent = 'Menunggu Input';
+        e2eBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 font-semibold';
+      } else if (allMatch) {
+        e2eBadge.textContent = '✓ Cocok 100%';
+        e2eBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold';
+      } else {
+        e2eBadge.textContent = '⚠ M ≥ n terdeteksi';
+        e2eBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 font-semibold';
+      }
+
+      const t1 = performance.now();
+      document.getElementById('execTime').textContent = `${(t1 - t0).toFixed(2)} ms`;
+    }
+
+    function decryptFromManualCipher() {
+      if (!rsaState.isValid) return;
+      const { d, n } = rsaState;
+      const rawCipher = document.getElementById('ciphertextOutput').value.trim();
+      const originalText = document.getElementById('plaintextInput').value;
+
+      if (!rawCipher) {
+        document.getElementById('decryptedOutput').value = '';
+        return;
+      }
+
+      const parts = rawCipher.split(/\s+/);
+      const decResults = [];
+      for (let part of parts) {
+        if (!/^\d+$/.test(part)) continue;
+        const c = BigInt(part);
+        const m = modPow(c, d, n);
+        decResults.push(mode === 'text' ? String.fromCharCode(Number(m)) : m.toString());
+      }
+
+      const finalDec = mode === 'text' ? decResults.join('') : decResults.join(' ');
+      document.getElementById('decryptedOutput').value = finalDec;
+
+      const e2eBadge = document.getElementById('e2eBadge');
+      if (finalDec === originalText) {
+        e2eBadge.textContent = '✓ Cocok 100%';
+        e2eBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold';
+      } else {
+        e2eBadge.textContent = '✗ Berubah / Tamper';
+        e2eBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-400 font-semibold';
+      }
+    }
+
+    function tamperCiphertext() {
+      const box = document.getElementById('ciphertextOutput');
+      const parts = box.value.trim().split(/\s+/);
+      if (parts.length > 0 && /^\d+$/.test(parts[0])) {
+        parts[0] = (BigInt(parts[0]) + 1n).toString();
+        box.value = parts.join(' ');
+        decryptFromManualCipher();
+      }
+    }
+
+    function copyCiphertext() {
+      const box = document.getElementById('ciphertextOutput');
+      navigator.clipboard.writeText(box.value);
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = 'Tersalin!';
+      setTimeout(() => btn.textContent = 'Salin C', 1500);
+    }
+
+    function downloadReport() {
+      const { p, q, n, phi, e, d } = rsaState;
+      const plain = document.getElementById('plaintextInput').value;
+      const cipher = document.getElementById('ciphertextOutput').value;
+      const dec = document.getElementById('decryptedOutput').value;
+
+      const content = [
+        'LAPORAN SIMULASI KRIPTOGRAFI RSA DASAR',
+        '=======================================',
+        `Prima p         : ${p}`,
+        `Prima q         : ${q}`,
+        `Modulus n       : ${n}`,
+        `Totient phi(n)  : ${phi}`,
+        `Public Key (e,n): (${e}, ${n})`,
+        `Private Key(d,n): (${d}, ${n})`,
+        `Mode Input      : ${mode}`,
+        `Plaintext (M)   : ${plain}`,
+        `Ciphertext (C)  : ${cipher}`,
+        `Decrypted (M')  : ${dec}`
+      ].join('\n');
+
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'laporan-rsa.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetDefault() {
+      document.getElementById('inputP').value = '61';
+      document.getElementById('inputQ').value = '53';
+      document.getElementById('inputE').value = '17';
+      setMode('text');
+      processKeyGeneration();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      processKeyGeneration();
+    });
+  </script>
+</body>
+</html>
